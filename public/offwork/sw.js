@@ -1,5 +1,5 @@
 // Only the application and optional OCR engines belong in CacheStorage.
-const release=11
+const release=12
 const root=new URL(self.registration.scope).pathname
 const prefix=root==='/'?'offwork-pocket-':'offwork:'+root+':'
 const version=prefix+'v'+release
@@ -69,7 +69,7 @@ self.addEventListener('activate',ev=>ev.waitUntil((async()=>{
 self.addEventListener('fetch',ev=>{
   const req=ev.request,u=new URL(req.url)
   if(req.method!=='GET'||u.origin!==self.location.origin)return
-  // Old workers ignore ?v=11. Keep the same origin and ledger, including offline launches.
+  // Previous workers ignore new versioned asset URLs. Keep the same origin and ledger, including offline launches.
   if(!u.pathname.startsWith(root))return
   const relative='/'+u.pathname.slice(root.length)
   const home=req.mode==='navigate'&&(relative==='/'||relative==='/index.html')

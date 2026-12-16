@@ -154,41 +154,42 @@ function renderWallet(){
     node.classList.toggle('shortNum',n===null||node.textContent.length>10)
     node.classList.toggle('negative',!s.hidden&&n<0)
   }
-  text('#assets',v.assets)
-  text('#netAssets',v.net,'—')
+  text('#netAssets',v.net)
+  text('#assets',v.assets,'—')
   text('#creditDue',v.due)
   text('#spent',v.spent)
   text('#creditSpent',v.huabei)
-  $('#walletAction').textContent=v.assets===null?'填写总资产':'核对总资产'
+  $('#walletAction').textContent=v.assets===null?'填写余额':'核对余额'
   $('#assetSetup').hidden=!s.plan.noSalary
 }
 const dayField=(key,label,n)=>input(key,label,n??'','inputmode="numeric" maxlength="2" placeholder="选填"')
 function wallet(){
   const v=Book.overview(s,today),{cash,payDays}=s.plan
   const last=s.funds?.cash
-  const previous=last?'上次核对于 '+last.day+'，当时共 '+money(last.amount)+'。':
+  const previous=last?'上次核对于 '+last.day+'，当时账户余额为 '+money(last.amount)+'。':
     cash?'旧账本 '+cash.day+' 的手头余额为 '+money(cash.amount)+'。请重新核对今天的金额。':''
-  show('我的总资产',
-    input('cash','现在的总资产（元）',v.assets<0?'':dec(v.assets),'inputmode="decimal" required placeholder="银行卡、微信、支付宝和现金合计"')+
-    '<p class="hint">填实际余额合计，不含花呗额度，不用先减待还。'+previous+'</p>'+
-    (v.assets===null?creditFields(v):row('花呗待还',money(v.due)))+
-    '<div class="monthHead" id="balancePreview"></div>'+
-    note('记入到账收入、其他支付或花呗还款，余额会跟着变。打卡工资只做估算。')+
+  show('核对钱包',
+    input('cash','账户余额合计（元）',v.assets<0?'':dec(v.assets),'inputmode="decimal" required placeholder="银行卡、微信、支付宝和现金合计"')+
+    '<p class="hint">填各账户现在的余额，不用先减花呗待还。'+previous+'</p>'+
+    creditFields(v)+
+    '<div class="monthHead" id="balancePreview" aria-live="polite"></div>'+
+    note('总资产 = 账户余额 − 花呗总待还。打卡工资到账后再记入。')+
     '<details class="hours"><summary>发薪日 <span>'+(payDays?payText(payDays):'选填')+'</span></summary>'+
     fields(dayField('fromDay','每月最早发薪日',payDays?.[0])+dayField('toDay','每月最晚发薪日',payDays?.[1]))+'</details>'+
-    submit('保存总资产'),f=>save(x=>{
+    submit('保存'),f=>save(x=>{
       if(!raw)x.plan.noSalary=true
-      const assets=fen(f.get('cash'))
-      Book.reconcile(x,today,{assets,...(f.has('huabei')?readCredit(f):{})})
+      const balance=fen(f.get('cash')),credit=readCredit(f)
+      const changed=credit.huabei!==v.huabei||credit.due!==v.due
+      Book.reconcile(x,today,{assets:balance,...(changed?credit:{})})
       const a=f.get('fromDay').trim(),b=f.get('toDay').trim()
       if(a||b)x.plan.payDays=[Number(a||b),Number(b||a)]
       else delete x.plan.payDays
-    },'已核对总资产'))
+    },'已核对钱包'))
   bindCredit(v)
 }
 function creditFields(v){
   return fields(amount('huabei','本月花呗消费（元）',v.huabei)+amount('due','花呗总待还（元）',v.due))+
-    '<p class="hint">消费填本月 1 日至今的累计，含已记的花呗。总待还会跟着调整，跨月或还过款请核对。</p>'
+    '<p class="hint">消费填本月 1 日至今的累计。改完后，请按账单上的「全部待还」核对待还金额。</p>'
 }
 function readCredit(f){
   return {huabei:fen(f.get('huabei')),due:fen(f.get('due'))}
@@ -203,9 +204,10 @@ function bindCredit(v){
       const spent=cumulative?fen(cumulative.value):v.huabei
       if(cumulative&&!manual)due.value=dec(Math.max(0,v.due+spent-v.huabei))
       const left=due?fen(due.value):v.due
-      const assets=cash?(cash.value.trim()?fen(cash.value):null):v.assets
-      box.innerHTML=row('本月已花',money(spent+v.other))+
-        (assets===null?'':row('扣除花呗还剩',money(assets-left)))
+      const balance=cash?(cash.value.trim()?fen(cash.value):null):v.assets
+      const net=Book.netAssets(balance,left)
+      box.innerHTML=(net===null?'':row('总资产',money(net)))+
+        row('本月已花',money(spent+v.other))
     }catch{box.textContent='请填完整金额，最多两位小数。'}
   }
   $('#body form').oninput=preview
@@ -215,7 +217,7 @@ function credit(){
   const v=Book.overview(s,today)
   show('更新花呗',creditFields(v)+
     '<div class="bar">'+btn('scan',svg('scan')+'选账单截图')+btn('paste','粘贴文字')+'</div><div id="scanList" class="wrap hint" aria-live="polite"></div>'+
-    row('本月其他支付',money(v.other))+'<div id="balancePreview" class="monthHead"></div>'+
+    row('本月其他支付',money(v.other))+'<div id="balancePreview" class="monthHead" aria-live="polite"></div>'+
     note('花呗累计填扣掉退款后的金额，重复更新不会多算。还过款请先记还款，再核对余额。')+
     submit('保存花呗')+btn('expense','记一笔花呗还款','ghost','settle'),f=>
       save(x=>Book.reconcile(x,today,readCredit(f)),'花呗已核对'))
@@ -311,7 +313,7 @@ function settings(preset){
   show(preset?'核对工资设置':'工资与出勤',fields(dayInput('start','入职日期',p.start)+dayInput('regular','预计转正日期',p.regular))+
     fields(amount('trialPay','试用期月薪',p.trialPay||null)+amount('pay','转正后月薪',p.pay||null))+
     fields(amount('meal','每个出勤日午饭',p.meal)+input('divisor',m+' 计薪天数',p.divisors[m]||'','inputmode="numeric" placeholder="默认 '+basis({...s,plan:{...p,divisors:{}}},m)+' 天"'))+
-    workHours(p)+(raw?btn('wallet','总资产与发薪日'):'')+
+    workHours(p)+(raw?btn('wallet','余额与发薪日'):'')+
     '<button id="connectionButton" data-action="connection" type="button" class="ghost">'+(Phone.offline.get().lan?'同一 Wi-Fi 直连说明':'离线与更新')+'</button>'+
     note('周日默认休息。完整月可按公司排班调整计薪天数，留空恢复默认值。薪资和日期变更会重算对应月份，已记午饭保持原金额。')+
     (!raw?'<label class="inline"><input type="checkbox" name="first" '+(preset&&p.start<today?'checked':'')+'>补记入职第一天的打卡和午饭</label>':'<div class="bar">'+btn('accounts','旧账单')+btn('files','账本与备份')+'</div>')+submit(raw?'保存设置':'保存并开始'),f=>{
@@ -333,8 +335,9 @@ function recap(){
   const v=daily(s,today),wallet=Book.overview(s,today)
   const count=bookDays(s).filter(d=>d<=today&&s.shifts[d].type==='work').length
   const line=cheerFor(today)
-  const summary='<div class="monthHead">'+row('本月已花',money(wallet.spent))+
-    (wallet.net===null?btn('wallet','填写总资产','link'):row('扣除花呗还剩',money(wallet.net)))+'</div>'
+  const summary='<div class="monthHead">'+
+    (wallet.net===null?btn('wallet','填写余额','link'):row('总资产',money(wallet.net)))+
+    row('本月已花',money(wallet.spent))+'</div>'
   show('下班啦！','<div class="recap">'+
     '<div class="recapPay"><div><b>'+coinHTML+'今天赚了</b><strong>'+money(v.gross)+'</strong></div>'+
     '<canvas id="happyCat" aria-hidden="true"></canvas></div>'+
@@ -370,10 +373,10 @@ function calendar(d=today){
 }
 const kindLabels={huabei:'花呗消费',expense:'其他支付',income:'收入到账',settle:'花呗还款',cut:'工资扣款',bonus:'补发收入',pay:'旧账还款'}
 const kinds={
-  huabei:'记一笔新消费，本月花费和花呗待还都会增加。已经算在花呗累计里的不用再记。',
+  huabei:'花呗消费增加本月已花和待还，扣减总资产。已计入累计的消费不用再记。',
   expense:'微信、银行卡或现金支付，计入当月消费并扣减总资产。',
-  income:'工资或其他收入实际到账后填写，只增加总资产。打卡工资不会重复入账。',
-  settle:'只记录已经还给花呗的钱。总资产与待还同时减少，本月消费不变。',
+  income:'收入到账后填写，账户余额和总资产一起增加。打卡工资不会重复入账。',
+  settle:'还款后，账户余额和花呗待还一起减少，总资产和本月已花不变。',
   cut:'用于校正工资估算，不计入消费，也不改总资产。',
   bonus:'用于校正工资估算，不改总资产。收到钱请用「收入到账」。'
 }
@@ -393,7 +396,7 @@ function expense(type='huabei'){
   const hint=()=>{
     const k=kind.value,old=s.funds?.cash?.day>date.value
     $('#entryHint').textContent=kinds[k]+(k==='settle'?'当前待还 '+money(v.due)+'。':'')+
-      (['expense','income','settle'].includes(k)?v.assets===null?'请核对总资产后查看余额。':old?'该日期早于上次核对，手头余额不变。':'':'')
+      (['expense','income','settle'].includes(k)?v.assets===null?'填好账户余额后就能看到总资产。':old?'该日期早于上次核对，手头余额不变。':'':'')
   }
   kind.onchange=()=>{if(type==='settle')$('#body [name=amount]').value='';hint()}
   date.onchange=hint
@@ -417,7 +420,7 @@ function accounts(){
   const p=payroll(s)
   show('旧账单',note('旧版账单保留在这里，不计入新钱包。当前花呗请回首页点「更新花呗」。')+row('旧账记录余额',money(p.balance))+
     btn('code',svg('scan')+'拍照导入账本码')+
-    btn('wallet','总资产与发薪日','link')+
+    btn('wallet','余额与发薪日','link')+
     '<p class="hint">选「拍照」拍下另一台设备上的完整账本码，或从相册选图。保留四周白边，核对后点「确认导入」。</p>'+
     note('平台总待还已包含各期金额，更新旧余额不修改钱包。')+
     s.accounts.map(a=>item(esc(a.name)+'　'+money(a.balance),(a.partial?'部分账单 · ':'')+a.bills.length+' 期待还'+(a.balance>sum(a.bills)?' · 未排期 '+money(a.balance-sum(a.bills)):''),
@@ -617,7 +620,7 @@ function how(){
 function files(){
   show('账本与备份',note('账本保存在当前设备，不自动同步到 Mac。建议定期导出，删除网页 App 或清理网站数据可能会丢失记录。')+
     btn('backup','导出账本文件','solid')+btn('restore','导入账本文件')+
-    '<p class="hint">备份是包含工资、总资产及收支记录的明文 JSON，请自己保管。导入前会先预览，确认后替换当前账本。</p>'+
+    '<p class="hint">备份是包含工资、账户余额、花呗及收支记录的明文 JSON，请自己保管。导入前会先预览，确认后替换当前账本。</p>'+
     (localStorage.getItem(storageKey+'-prev')?btn('previous','找回上次导入前的账本','link'):'')+btn('how',Phone.offline.get().lan?'直连说明':'如何添加到主屏幕','link'))
 }
 function backup(){
@@ -648,7 +651,7 @@ $('#codeFile').addEventListener('change',async e=>{
     const updates=completed.map(a=>'<h3>'+esc(a.name)+' · 补齐扣款日</h3>'+a.extra.map(b=>
       row(md(b.day)+' 补排 '+money(b.amount),'当日共 '+money(a.bills.find(x=>x.day===b.day).amount))).join('')).join('')
     const meals=changes.map(t=>row(md(t.day)+' 午饭'+(t.log?'（补打卡）':''),money(t.meal)+(t.billed?' · 账单内':''))).join('')
-    const skip=skipped.length?note('保留本机已有的 '+skipped.map(esc).join('、')+'。'+(incoming.walletOnly?'需要修改时，请在「设置」里点「总资产与发薪日」。':'请核对平台余额，避免重复。')):''
+    const skip=skipped.length?note('保留本机已有的 '+skipped.map(esc).join('、')+'。'+(incoming.walletOnly?'需要修改时，请在「设置」里点「余额与发薪日」。':'请核对平台余额，避免重复。')):''
     if(!added.length&&!changes.length&&!completed.length&&!details.length)return show('无需重复导入',skip+note('本机没有需要新增的记录。')+btn('close','知道了'))
     const setup=raw?note(completed.length?'补排的金额已包含在待还总额中，原有还款记录保留。':'保留本机工资设置和收支，只导入下面列出的变动。'):
       note('将按 '+next.plan.start+' 入职，试用期月薪 '+money(next.plan.trialPay)+'，转正月薪 '+money(next.plan.pay)+' 建立本机账本。')

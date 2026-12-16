@@ -27,7 +27,7 @@ globalThis.Book = (() => {
     if(!okMoney(n))throw Error('请检查金额大小。')
     return n
   }
-  // Only cleared cash flows affect assets. A salary estimate or an old bill is never cash.
+  // Only settled cash flows affect the account balance. Estimated wages and old bills do not.
   const cashFlow=t=>t.kind==='income'?t.amount:
     (t.kind==='expense'||t.kind==='settle')?-t.amount:0
   const forWages=t=>['expense','huabei','bonus','cut'].includes(t.kind)
@@ -59,11 +59,13 @@ globalThis.Book = (() => {
     return sum(rows,t=>t.kind==='huabei'?t.amount:t.kind==='settle'?-t.amount:0)+
       sum(Object.values(s.funds?.months||{}),t=>t.delta)
   }
+  // Keep the v11 cash snapshot intact. Only net is shown as 总资产.
+  const netAssets=(balance,due)=>balance===null?null:balance-due
   function overview(s,day){
     const rows=transactions(s),cash=s.funds?.cash
     const assets=cash?cash.amount+cashSince(rows,cash.day)-cash.base:null
     const due=creditFlow(s,rows)+(s.funds?.credit?.delta??0)
-    return {...spending(s,month(day),rows),assets,due,net:assets===null?null:assets-due}
+    return {...spending(s,month(day),rows),assets,due,net:netAssets(assets,due)}
   }
   function reconcile(s,day,{assets,huabei,due}){
     if(!validDate(day)||![assets,huabei,due].every(n=>n===undefined||okMoney(n)))
@@ -80,13 +82,13 @@ globalThis.Book = (() => {
     if(f!==undefined){
       if(!f||!f.months||typeof f.months!=='object'||Array.isArray(f.months)||
          (f.cash!==undefined&&(!f.cash||!validDate(f.cash.day)||!okMoney(f.cash.amount)||!valid(f.cash.base)))||
-         (f.credit!==undefined&&!fix(f.credit)))throw Error('请检查总资产或花呗记录。')
+         (f.credit!==undefined&&!fix(f.credit)))throw Error('请检查账户余额或花呗记录。')
       for(const [m,v] of Object.entries(f.months)){
         if(!fix(v)||month(v.day)!==m)throw Error('请检查花呗对账月份。')
         if(!okMoney(spending(s,m).huabei))throw Error('花呗月消费会超出范围，请先核对该月累计。')
       }
       if(f.cash&&!valid(f.cash.amount+cashSince(transactions(s),f.cash.day)-f.cash.base))
-        throw Error('请核对总资产。')
+        throw Error('请核对账户余额。')
     }
     if(!okMoney(creditFlow(s,transactions(s))+(f?.credit?.delta??0)))
       throw Error('花呗待还超出范围。请核对待还金额或先撤销对应的还款。')
@@ -270,7 +272,7 @@ globalThis.Book = (() => {
     checkFunds(s)
     return s
   }
-  return {overview,spending,mealMode,reconcile,checkIn,key,date,validDate,offset,diff,month,days,later,sunday,allDays,sum,fen,basis,rate,bookDays,
+  return {overview,netAssets,spending,mealMode,reconcile,checkIn,key,date,validDate,offset,diff,month,days,later,sunday,allDays,sum,fen,basis,rate,bookDays,
     defaultHours,workClock,setMeal,logShift,payroll,daily,forecast,schedule,upcoming,combine,repay,remove,checkWallet,check}
 })()
 

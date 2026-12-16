@@ -69,7 +69,7 @@ const Phone = (() => {
     }
   }
   function updates(){
-    const release=11,sw=navigator.serviceWorker
+    const release=12,sw=navigator.serviceWorker
     const $=q=>document.querySelector(q)
     const check=$('#checkUpdate'),open=$('#newBuild'),status=$('#updateStatus'),badge=$('#offlineBadge')
     const lan=location.protocol==='http:'&&!window.isSecureContext
@@ -91,7 +91,7 @@ const Phone = (() => {
     setState({})
     const get=()=>state
     if(!supported){
-      if(check){check.disabled=true;check.textContent=lan?'v11 · 重新打开需连接 Mac':'v11 · 请用 Safari 打开'}
+      if(check){check.disabled=true;check.textContent=lan?'v12 · 重新打开需连接 Mac':'v12 · 请用 Safari 打开'}
       if(lan){
         $('#localTip').hidden=false
         $('.helper').textContent='直连说明'

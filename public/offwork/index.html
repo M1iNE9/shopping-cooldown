@@ -15,8 +15,8 @@
 <meta name="referrer" content="no-referrer">
 <link rel="apple-touch-icon" sizes="180x180" href="cat-180.png">
 <link rel="icon" href="cat-192.png">
-<link rel="manifest" href="app.webmanifest?v=11">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="manifest" href="app.webmanifest?v=12">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body class="fresh">
 <main>
@@ -41,7 +41,7 @@
     <div class="front intro">
       <div class="date" id="introDate"></div>
       <h2>手头有多少？<br>这个月花了多少？</h2>
-      <p>记花呗、看余额，下班领一份小结。</p>
+      <p>总资产自动扣除花呗待还。</p>
     </div>
     <div class="front live">
       <div class="date" id="date"></div>
@@ -63,7 +63,7 @@
   </section>
   <section class="panel welcome">
     <h2><i data-icon="flag"></i>开始记录</h2>
-    <div class="bar"><button class="solid" data-action="wallet">填写总资产</button><button class="ghost" data-action="restore">导入已有账本</button></div>
+    <div class="bar"><button class="solid" data-action="wallet">填写余额</button><button class="ghost" data-action="restore">导入已有账本</button></div>
     <p>从旧版搬过来？在原来的小猫里点「备份账本」，导出文件后在这里导入。</p>
     <details class="setupMore"><summary>用账本码或工资设置码开始</summary>
     <button class="solid" data-action="code"><i data-icon="scan"></i>拍照导入账本码</button>
@@ -79,14 +79,14 @@
   <section class="panel moneyPanel" aria-label="资产与消费">
     <div class="top">
       <h2><i data-icon="book"></i>我的钱包</h2>
-      <button class="link" data-action="wallet"><i data-icon="edit"></i><span id="walletAction">填写总资产</span></button>
+      <button class="link" data-action="wallet"><i data-icon="edit"></i><span id="walletAction">填写余额</span></button>
     </div>
     <div class="moneyGrid">
-      <button data-action="wallet" class="moneyCell"><span>总资产</span><strong id="assets"></strong></button>
+      <button data-action="wallet" class="moneyCell"><span>总资产</span><strong id="netAssets"></strong></button>
       <button data-action="spending" class="moneyCell"><span>本月已花</span><strong id="spent"></strong></button>
     </div>
     <div class="moneyGrid moneyDetail">
-      <div class="moneyCell"><span>扣除花呗还剩</span><b id="netAssets"></b></div>
+      <button data-action="wallet" class="moneyCell"><span>账户余额</span><b id="assets"></b></button>
       <button data-action="credit" class="moneyCell"><span>其中花呗消费</span><b id="creditSpent"></b></button>
     </div>
     <div class="walletBottom">
@@ -107,7 +107,7 @@
   <footer id="foot"></footer>
   <div class="versionBar">
     <button class="link" id="offlineBadge" data-action="connection">正在检查离线文件…</button>
-    <button id="checkUpdate" class="link" type="button">v11 · 检查更新</button>
+    <button id="checkUpdate" class="link" type="button">v12 · 检查更新</button>
     <span id="updateStatus" role="status"></span>
   </div>
 </main>
@@ -120,13 +120,13 @@
   <div id="error" role="alert" hidden></div>
 </dialog>
 <div id="toast" role="status" hidden></div>
-<script src="art.js?v=11"></script>
-<script src="book.js?v=11"></script>
-<script src="scan.js?v=11"></script>
-<script src="mobile.js?v=11"></script>
-<script src="qr/jsQR.js?v=11"></script>
-<script src="transfer.js?v=11"></script>
-<script src="encouragement.js?v=11"></script>
-<script src="ui.js?v=11"></script>
+<script src="art.js?v=12"></script>
+<script src="book.js?v=12"></script>
+<script src="scan.js?v=12"></script>
+<script src="mobile.js?v=12"></script>
+<script src="qr/jsQR.js?v=12"></script>
+<script src="transfer.js?v=12"></script>
+<script src="encouragement.js?v=12"></script>
+<script src="ui.js?v=12"></script>
 </body>
 </html>
