@@ -1,0 +1,5 @@
+Tesseract.js 6.0.1, Tesseract.js-core 6.0.0 and Tesseract trained data (chi_sim and eng, best_int)
+are distributed under the Apache License 2.0. See License.txt and the corresponding notices.
+https://github.com/naptha/tesseract.js
+https://github.com/naptha/tesseract.js-core
+https://github.com/tesseract-ocr/tessdata_fast
