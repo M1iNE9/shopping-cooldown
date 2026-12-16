@@ -160,6 +160,9 @@ function renderWallet(){
   text('#spent',v.spent)
   text('#creditSpent',v.huabei)
   $('#walletAction').textContent=v.assets===null?'填写余额':'核对余额'
+  $('#quickCredit').hidden=!Phone.creditPhotos
+  const last=s.funds?.months[month(today)]?.day
+  $('#lastCredit').textContent=last&&!s.hidden?'消费核对至 '+md(last):'可选 1–2 张'
   $('#assetSetup').hidden=!s.plan.noSalary
 }
 const dayField=(key,label,n)=>input(key,label,n??'','inputmode="numeric" maxlength="2" placeholder="选填"')
@@ -267,7 +270,7 @@ function render(){
     const d=offset(monday,i),shift=s.shifts[d],disabled=d>today||d<p.start
     return '<button class="day '+(d===today?'today ':'')+(shift?'logged':sunday(d)?'rest':'')+'" data-action="day" data-id="'+d+'" '+(disabled?'disabled':'')+'><span>周'+weekday(d)+' '+Number(d.slice(-2))+'</span><b>'+(shift?coinHTML+(shift.type==='paid'?'带薪休':'已打卡'):sunday(d)?'休息':d===today?'今天':disabled?'· · ·':'补打卡')+'</b></button>'
   }).join('')
-  $('#foot').innerHTML=(p.noSalary?'':btn('formula',svg('info')+' 工资怎么算',''))+'<span class="center">'+svg('lock')+'仅存本机 · 手动记账</span>'+btn('files','备份账本','link')
+  $('#foot').innerHTML=(p.noSalary?'':btn('formula',svg('info')+' 工资怎么算',''))+'<span class="center">'+svg('lock')+'账本仅存本机</span>'+btn('files','备份账本','link')
   drawCoins()
 }
 const mealLabels={included:'只算工资结余',huabei:'花呗支付',cash:'其他支付'}
@@ -667,7 +670,9 @@ $('#codeFile').addEventListener('change',async e=>{
   }catch(err){error(err.message||'无法识别，请换一张清晰的账本码照片。')}
 })
 function openFile(id){
-  const input=$(id);input.value='';input.click()
+  const input=$(id)
+  if(id==='#photoFile')input.multiple=!modal.open||!!$('#body [name=huabei]')||!!$('#photoReview')||!!$('#creditProgress')
+  input.value='';input.click()
 }
 $('#backupFile').addEventListener('change',async e=>{
   const file=e.target.files[0];if(!file)return
@@ -695,6 +700,12 @@ function parseBill(){
   displayScan(Scan(v.split(/\r?\n/),today))
 }
 $('#photoFile').addEventListener('change',async e=>{
+  if(e.target.multiple){
+    const photos=Array.from(e.target.files)
+    e.target.value=''
+    if(photos.length&&raw&&!s.hidden&&!busy)await scanCreditPhotos(photos)
+    return
+  }
   const file=e.target.files[0],target=$('#scanList')
   if(!file||!target)return
   const job=String(Date.now())
@@ -707,6 +718,127 @@ $('#photoFile').addEventListener('change',async e=>{
     if(target.isConnected&&target.dataset.job===job)displayScan(Scan(lines,today))
   }catch{report('没能识别这张图片。请联网重试，或复制截图文字，点「粘贴文字」。')}
 })
+async function scanCreditPhotos(photos){
+  const retry='<div class="bar">'+btn('scan','重新选图')+btn('credit','手动更新')+'</div>'
+  show('截图更新花呗','<div id="creditProgress" role="status"></div>'+retry)
+  const progress=$('#creditProgress')
+  if(photos.length>2){
+    progress.textContent='每次选 1–2 张最新截图，分别包含本月花呗消费和全部待还。'
+    return
+  }
+  const pages=[]
+  let failures=0
+  for(const [index,photo] of photos.entries()){
+    if(!progress.isConnected||!modal.open)return
+    const report=(p,retry)=>{
+      const info=p===undefined&&!Phone.offline.get().ocr?'首次使用需下载识别文件，图片留在手机上。':'只在本机识别，不上传图片。'
+      progress.innerHTML='<b>'+(retry?'再次核对':'正在识别')+'第 '+(index+1)+' / '+photos.length+' 张'+(p===undefined?'…':' · '+p+'%')+'</b><progress max="100" '+(p===undefined?'':'value="'+p+'"')+'></progress><span class="hint">'+info+'</span>'
+    }
+    report()
+    try{pages.push(...await Phone.creditPhotos(photo,report,today))}
+    catch{failures++}
+  }
+  Phone.offline.verify?.()
+  if(!progress.isConnected||!modal.open)return
+  if(failures===photos.length){
+    progress.textContent='图片没能读出来。请用清晰的账单截图，每张小于 25 MB。首次识别需要联网，也可以点「手动更新」粘贴文字。'
+    return
+  }
+  reviewCredit(Scan.credit(pages,today),photos,failures)
+}
+function reviewCredit(result,photos,failures){
+  const v=Book.overview(s,today),{values,options,conflict,uncertain,excluded}=result
+  const hints=[]
+  if(failures)hints.push('有一张没能识别，下面只显示另一张的结果。')
+  if(excluded)hints.push('已跳过其他月份或其他账单的内容。')
+  if(conflict.length)hints.push(conflict.join('、')+'有不同的数字，请选最新的金额。')
+  if(uncertain)hints.push('有些数字不清楚，请对照原图。')
+  const both=values.huabei!==undefined&&values.due!==undefined
+  if(!Object.keys(values).length&&!conflict.length)
+    hints.push(options.length?'没看清金额对应哪一项，点下方数字旁的按钮填入。':'没找到本月消费或全部待还。请截取花呗汇总页，保留金额和标题。')
+  const choices=options.filter(t=>!t.hint||(t.amount!==values.huabei&&t.amount!==values.due))
+  const picks=choices.map(({amount,hint})=>'<div class="scanAmounts"><b>'+hint+' '+money(amount)+'</b>'+
+    '<button type="button" class="pick" data-fill="huabei" value="'+amount+'">填消费</button>'+
+    '<button type="button" class="pick" data-fill="due" value="'+amount+'">填待还</button></div>').join('')
+  const field=(k,title)=>input(k,title,values[k]===undefined?'':(values[k]/100).toFixed(2),'inputmode="decimal" placeholder="留空不改"')
+  show('核对花呗截图','<div id="photoReview" class="stack">'+
+    (hints.length?'<div class="note scanWarn">'+hints.join('')+'</div>':'')+
+    fields(field('huabei','本月花呗消费（元）')+field('due','全部待还（元）'))+
+    '<div id="photoChange" aria-live="polite"></div>'+
+    '<label class="inline" id="linkDelta" hidden><input type="checkbox" name="link"><span></span></label>'+
+    '<div class="monthHead" id="scanPreview" aria-live="polite"></div>'+
+    (picks&&!both?'<div class="stack alternatives" id="scanList">'+picks+'</div>':'')+
+    submit('确认更新')+
+    '<details class="proof"><summary>查看原图'+(picks&&both?'和其他金额':'')+'</summary>'+
+    (picks&&both?'<div class="stack alternatives" id="scanList">'+picks+'</div>':'')+'<div id="originals"></div></details>'+
+    '<div class="bar">'+btn('scan','重新选图')+btn('credit','手动更新')+'</div>'+
+    '<p class="hint">按本月 1 日至今的累计更新，已记的花呗不会再加一遍。截图不改账户余额。期间还过款，请先记还款再更新。</p></div>',()=>{
+      const patch=read()
+      if(!changed(patch))return
+      return save(x=>Book.creditSnapshot(x,today,patch),'花呗已更新 · 本月已花 '+money((patch.huabei??v.huabei)+v.other))
+    })
+  const form=$('#body form'),button=form.querySelector('[type=submit]'),link=form.elements.link
+  const change=$('#photoChange'),preview=$('#scanPreview'),pair=$('#linkDelta')
+  const changed=p=>Object.keys(p).some(k=>p[k]!==v[k])
+  function read(){
+    const patch={}
+    for(const k of ['huabei','due']){
+      const text=form.elements[k].value.trim()
+      if(text)patch[k]=fen(text)
+    }
+    pair.hidden=true
+    if(Object.keys(patch).length===1){
+      const k=Object.keys(patch)[0],other=k==='due'?'huabei':'due'
+      const delta=patch[k]-v[k]
+      const checked=s.funds?.credit?.day
+      if(delta>0&&checked&&!s.funds.credit.partial&&checked===s.funds.months[month(today)]?.day&&!conflict.length&&!uncertain&&!failures){
+        pair.hidden=false
+        pair.querySelector('span').textContent='期间只有新消费，按增加的 '+money(delta)+' 同步'+(k==='due'?'本月消费':'待还')
+        if(link.checked)patch[other]=v[other]+delta
+      }
+    }
+    return patch
+  }
+  function refresh(e){
+    if(e?.target!==link)link.checked=false
+    button.disabled=true;pair.hidden=true
+    try{
+      const patch=read(),h=patch.huabei??v.huabei,d=patch.due??v.due
+      const messages=[]
+      if(patch.huabei===undefined)messages.push('本月消费保持 '+money(v.huabei))
+      else if(h!==v.huabei)messages.push('本月消费'+(h>v.huabei?'增加 ':'减少 ')+money(Math.abs(h-v.huabei)))
+      if(patch.due===undefined)messages.push('待还保持 '+money(v.due))
+      else if(d!==v.due)messages.push('待还'+(d>v.due?'增加 ':'减少 ')+money(Math.abs(d-v.due)))
+      const empty=!Object.keys(patch).length,lower=h<v.huabei||d<v.due
+      if(lower)messages.push('金额变小了，请确认是最新截图')
+      change.className=lower?'note scanWarn':'hint'
+      change.textContent=empty?'填入一项即可，空白的金额保持不变。':changed(patch)?messages.join('。')+'。':'和账本一致，不用重复更新。'
+      preview.innerHTML=row('更新后本月已花',money(h+v.other))+
+        row('更新后总资产',v.assets===null?'待填余额':money(Book.netAssets(v.assets,d)))
+      button.disabled=!changed(patch)
+      button.textContent=empty?'请先选择金额':!changed(patch)?'无需更新':patch.huabei===undefined?'只更新待还':patch.due===undefined?'只更新本月消费':'确认更新'
+    }catch{
+      change.textContent='请核对金额，最多保留两位小数。'
+      preview.replaceChildren()
+    }
+  }
+  form.oninput=refresh
+  for(const b of form.querySelectorAll('[data-fill]'))b.onclick=()=>{
+    form.elements[b.dataset.fill].value=(Number(b.value)/100).toFixed(2)
+    refresh()
+  }
+  const proof=form.querySelector('.proof')
+  proof.ontoggle=()=>{
+    if(!proof.open||proof.querySelector('img'))return
+    for(const photo of photos){
+      const image=new Image(),url=URL.createObjectURL(photo)
+      image.onload=image.onerror=()=>URL.revokeObjectURL(url)
+      image.alt='本次选择的花呗截图';image.src=url
+      proof.querySelector('#originals').append(image)
+    }
+  }
+  refresh()
+}
 const actions={
  connection,prepareCore:()=>prepareOffline('repair'),prepareOCR:()=>prepareOffline('ocr'),updateApp:()=>prepareOffline('update'),
  close,formula,settings,wallet,credit,spending,recap,meal,calendar,history,expense,accounts,bills,exportPlan,pay,account,repeat,expand,addBill,

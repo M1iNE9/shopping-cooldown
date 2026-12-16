@@ -15,8 +15,8 @@
 <meta name="referrer" content="no-referrer">
 <link rel="apple-touch-icon" sizes="180x180" href="cat-180.png">
 <link rel="icon" href="cat-192.png">
-<link rel="manifest" href="app.webmanifest?v=12">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="manifest" href="app.webmanifest?v=13">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body class="fresh">
 <main>
@@ -94,6 +94,9 @@
       <button data-action="credit" class="link">更新花呗</button>
       <button data-action="spending" class="link">月明细</button>
     </div>
+    <button id="quickCredit" data-action="scan" hidden>
+      <i data-icon="scan"></i>截图更新花呗<span id="lastCredit"></span><i data-icon="right"></i>
+    </button>
     <div id="assetSetup" hidden><button class="solid" data-action="expense"><i data-icon="plus"></i>记一笔</button><button class="ghost" data-action="settings">设置工资打卡</button></div>
   </section>
   <section class="panel week">
@@ -107,7 +110,7 @@
   <footer id="foot"></footer>
   <div class="versionBar">
     <button class="link" id="offlineBadge" data-action="connection">正在检查离线文件…</button>
-    <button id="checkUpdate" class="link" type="button">v12 · 检查更新</button>
+    <button id="checkUpdate" class="link" type="button">v13 · 检查更新</button>
     <span id="updateStatus" role="status"></span>
   </div>
 </main>
@@ -120,13 +123,13 @@
   <div id="error" role="alert" hidden></div>
 </dialog>
 <div id="toast" role="status" hidden></div>
-<script src="art.js?v=12"></script>
-<script src="book.js?v=12"></script>
-<script src="scan.js?v=12"></script>
-<script src="mobile.js?v=12"></script>
-<script src="qr/jsQR.js?v=12"></script>
-<script src="transfer.js?v=12"></script>
-<script src="encouragement.js?v=12"></script>
-<script src="ui.js?v=12"></script>
+<script src="art.js?v=13"></script>
+<script src="book.js?v=13"></script>
+<script src="scan.js?v=13"></script>
+<script src="mobile.js?v=13"></script>
+<script src="qr/jsQR.js?v=13"></script>
+<script src="transfer.js?v=13"></script>
+<script src="encouragement.js?v=13"></script>
+<script src="ui.js?v=13"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 // Only the application and optional OCR engines belong in CacheStorage.
-const release=12
+const release=13
 const root=new URL(self.registration.scope).pathname
 const prefix=root==='/'?'offwork-pocket-':'offwork:'+root+':'
 const version=prefix+'v'+release

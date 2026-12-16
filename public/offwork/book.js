@@ -75,6 +75,12 @@ globalThis.Book = (() => {
     if(huabei!==undefined)f.months[month(day)]={day,delta:huabei-spending(s,month(day),rows).recorded}
     if(due!==undefined)f.credit={day,delta:due-creditFlow(s,rows)}
   }
+  // A missing field in a photo must not move the other balance through creditFlow.
+  function creditSnapshot(s,day,{huabei,due}){
+    if(huabei===undefined&&due===undefined)throw Error('请先核对花呗金额。')
+    reconcile(s,day,{huabei,due:due===undefined?overview(s,day).due:due})
+    if(huabei===undefined||due===undefined)s.funds.credit.partial=true
+  }
   function checkFunds(s){
     const f=s.funds
     const valid=n=>Number.isSafeInteger(n)&&Math.abs(n)<1e14
@@ -272,7 +278,7 @@ globalThis.Book = (() => {
     checkFunds(s)
     return s
   }
-  return {overview,netAssets,spending,mealMode,reconcile,checkIn,key,date,validDate,offset,diff,month,days,later,sunday,allDays,sum,fen,basis,rate,bookDays,
+  return {overview,netAssets,spending,mealMode,reconcile,creditSnapshot,checkIn,key,date,validDate,offset,diff,month,days,later,sunday,allDays,sum,fen,basis,rate,bookDays,
     defaultHours,workClock,setMeal,logShift,payroll,daily,forecast,schedule,upcoming,combine,repay,remove,checkWallet,check}
 })()
 

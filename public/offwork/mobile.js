@@ -29,47 +29,58 @@ const Phone = (() => {
       throw Error('账本格式或日期不对，原数据未变动。')
     return x
   }
-  async function ocr(file,progress){
+  async function ocr(file,progress,creditDay){
     const base=new URL('./ocr/',location.href).href
     if(!file||file.size>25*1024*1024) throw Error('请选择小于 25 MB 的清晰账单截图。')
     let worker
     const url=URL.createObjectURL(file),image=new Image()
     try{
       image.src=url;await image.decode()
-      const zoom=Math.min(1.6,1300/image.width,3100/image.height)
       const layer=document.createElement('canvas')
-      layer.width=Math.round(image.width*zoom);layer.height=Math.round(image.height*zoom)
-      const ctx=layer.getContext('2d')
-      ctx.fillStyle='white';ctx.fillRect(0,0,layer.width,layer.height);ctx.drawImage(image,0,0,layer.width,layer.height)
+      const read=async width=>{
+        const zoom=Math.min(1.6,width/image.width,3100/image.height)
+        layer.width=Math.round(image.width*zoom);layer.height=Math.round(image.height*zoom)
+        const ctx=layer.getContext('2d')
+        ctx.fillStyle='white';ctx.fillRect(0,0,layer.width,layer.height);ctx.drawImage(image,0,0,layer.width,layer.height)
+        const r=await worker.recognize(layer)
+        return r.data.text.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.replace(/([\u3400-\u9fff])\s+(?=[\u3400-\u9fff])/g,'$1'))
+      }
       if(!window.Tesseract)await new Promise((ok,fail)=>{
         const el=document.createElement('script');el.src=base+'tesseract.min.js'
         el.onload=ok;el.onerror=fail;document.head.append(el)
       })
-      const result=await new Promise((resolve,reject)=>{
-        let ended=false
+      return await new Promise((resolve,reject)=>{
+        let ended=false,retry=false
         const timer=setTimeout(()=>{ended=true;reject(Error('识别用时过长，请裁剪账单区域或粘贴文字。'))},60000)
         const fail=e=>{clearTimeout(timer);ended=true;reject(e)}
         Tesseract.createWorker(['chi_sim','eng'],1,{
           workerPath:base+'worker.min.js',corePath:base+'tesseract-core-lstm.wasm.js',
           langPath:base.slice(0,-1),workerBlobURL:false,cacheMethod:'none',
-          logger:m=>{if(m.status==='recognizing text')progress(Math.round(100*m.progress))},
+          logger:m=>{if(m.status==='recognizing text')progress(Math.round(100*m.progress),retry)},
           errorHandler:fail
         }).then(async w=>{
           if(ended){w.terminate();return}
           worker=w
           await w.setParameters({tessedit_pageseg_mode:'11'})
-          const r=await w.recognize(layer)
-          clearTimeout(timer);resolve(r.data.text)
+          const pages=[await read(1300)]
+          if(creditDay&&layer.width>900&&!ended){
+            const result=Scan.credit(pages,creditDay)
+            // Reuse the loaded model. Never join a label in one read to a value in another.
+            if(!result.excluded&&(result.uncertain||(!Object.keys(result.values).length&&result.options.length))){
+              retry=true
+              pages.push(await read(850))
+            }
+          }
+          clearTimeout(timer);resolve(pages)
         }).catch(fail)
       })
-      return result.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.replace(/([\u3400-\u9fff])\s+(?=[\u3400-\u9fff])/g,'$1'))
     }finally{
       URL.revokeObjectURL(url)
       if(worker)try{await worker.terminate()}catch{}
     }
   }
   function updates(){
-    const release=12,sw=navigator.serviceWorker
+    const release=13,sw=navigator.serviceWorker
     const $=q=>document.querySelector(q)
     const check=$('#checkUpdate'),open=$('#newBuild'),status=$('#updateStatus'),badge=$('#offlineBadge')
     const lan=location.protocol==='http:'&&!window.isSecureContext
@@ -91,7 +102,7 @@ const Phone = (() => {
     setState({})
     const get=()=>state
     if(!supported){
-      if(check){check.disabled=true;check.textContent=lan?'v12 · 重新打开需连接 Mac':'v12 · 请用 Safari 打开'}
+      if(check){check.disabled=true;check.textContent=lan?'v13 · 重新打开需连接 Mac':'v13 · 请用 Safari 打开'}
       if(lan){
         $('#localTip').hidden=false
         $('.helper').textContent='直连说明'
@@ -185,5 +196,5 @@ const Phone = (() => {
     window.addEventListener('online',()=>{last=0;auto()})
     return {get,prepare,verify}
   }
-  return {preset,download,loadBackup,ocr,offline:updates()}
+  return {preset,download,loadBackup,ocr:async(file,progress)=>(await ocr(file,progress))[0],creditPhotos:ocr,offline:updates()}
 })()
