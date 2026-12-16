@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "下班啦",
+  "short_name": "下班啦",
+  "lang": "zh-CN",
+  "description": "上班看实时收入，下班打卡，看总资产和每月花呗消费。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f6ed",
+  "theme_color": "#f7f6ed",
+  "icons": [
+    {"src":"./cat-192.png","type":"image/png","sizes":"192x192"},
+    {"src":"./cat-512.png","type":"image/png","sizes":"512x512"}
+  ]
+}
