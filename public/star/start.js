@@ -65,6 +65,38 @@ async function inspect(signed){
   if(value.version!==1||typeof value.run!=='string'||typeof value.view!=='string'||!value.initial)throw Error()
   return value
 }
+// Older imports render only the final figure. Complete that read-only preview
+// using the unchanged figure on the home screen. No access to stored records.
+function extendPreview(root){
+  const body=root.querySelector('#body')
+  if(!body)return
+  const number=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+  function cents(node){
+    const text=node?.textContent||''
+    if(!/^−?¥[\d,]+\.\d\d$/.test(text))return NaN
+    return (text.startsWith('−')?-1:1)*Number(text.replace(/\D/g,''))
+  }
+  function line(label,value){
+    const el=document.createElement('div'),title=document.createElement('span'),amount=document.createElement('b')
+    el.className='summaryRow'
+    title.textContent=label
+    amount.textContent=(value<0?'−':'')+'¥'+number.format(Math.abs(value)/100)
+    el.append(title,amount)
+    return el
+  }
+  new MutationObserver(()=>{
+    const box=root.querySelector('dialog[open][data-page="cost"] #preview .summary')
+    if(!box||box.children.length!==1)return
+    const option=body.querySelector('input[name=via]:checked')
+    if(!option)return
+    const paid=option.value==='cash'
+    const left=cents(box.querySelector('.total b'))
+    const same=cents(root.querySelector(paid?'#owed':'#total'))
+    const total=paid?left+same:same,owed=paid?same:same-left
+    if(!Number.isSafeInteger(total)||!Number.isSafeInteger(owed))return
+    box.prepend(line(paid?'一共有':'一共有 · 不变',total),line(paid?'欠了多少 · 不变':'欠了多少',owed))
+  }).observe(body,{childList:true,subtree:true})
+}
 async function launch(row){
   const obj=await inspect(await unseal(row.key,row.source))
   let raw=decode(await unseal(row.key,row.current))
@@ -97,6 +129,7 @@ async function launch(row){
     })
     for(let i=0;i<120&&!root.dataset.ready;i++)await wait(25)
     if(!root.dataset.ready)throw Error()
+    extendPreview(root)
     reveal()
     root.style.removeProperty('visibility')
     document.addEventListener('visibilitychange',reveal)
