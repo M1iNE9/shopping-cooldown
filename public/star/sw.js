@@ -1,7 +1,7 @@
 'use strict'
 const here=self.registration.scope
-const name='star-'+new URL(here).pathname+'-42dbccf1924f45'
-const expected={"touch.png":"1c2cb20d94f79aad1eb0b55f29756b1bea06411b00cbd71c5d301a656471586a","icon.png":"44e84fcd1903292c91136ff2347e0a62f430379f4426ff0e974926ea829cbd7d","buddy.webp":"6dfc5d0858ee34fb3b6052441d91ae79ce7f3a36904911031d6037da36dce973","reader.js":"d50578978d9624d6dd8ae0077bc807092d38a2d521494b7460f30fb0172b5dd4","skin.css":"612680f5c4b9b095706067ce669f528039aa3b63fcc903fe35f8651d9cf85fbb","decor.js":"9cdf39b7c202e4af911833c28d53bed58283d8a109488dfcf340c8e997962265","start.js":"e713c3663f56d9cedf9f905517f68b9ff19cf514e81dfa15a95a69e5b43f377d","./":"1f525e17710abfbb3f558b6e26ee25b7b4661cfe63ce2235bafba70b6087331c","app.webmanifest":"806197cc35ce4d9ebface6fac2eae14af636df64b34c6bce954cd20fd9fed330"}
+const name='star-'+new URL(here).pathname+'-d107497e0717a7'
+const expected={"touch.png":"1c2cb20d94f79aad1eb0b55f29756b1bea06411b00cbd71c5d301a656471586a","icon.png":"44e84fcd1903292c91136ff2347e0a62f430379f4426ff0e974926ea829cbd7d","buddy.webp":"6dfc5d0858ee34fb3b6052441d91ae79ce7f3a36904911031d6037da36dce973","reader.js":"d50578978d9624d6dd8ae0077bc807092d38a2d521494b7460f30fb0172b5dd4","skin.css":"612680f5c4b9b095706067ce669f528039aa3b63fcc903fe35f8651d9cf85fbb","decor.js":"9cdf39b7c202e4af911833c28d53bed58283d8a109488dfcf340c8e997962265","start.js":"ad5e13d26bfb587b7808472c6b968e19c8d30caddc0e42e38d6472a93173403f","./":"1f525e17710abfbb3f558b6e26ee25b7b4661cfe63ce2235bafba70b6087331c","app.webmanifest":"806197cc35ce4d9ebface6fac2eae14af636df64b34c6bce954cd20fd9fed330"}
 const entries=Object.entries(expected).map(([relative,hash])=>[new URL(relative,here).href,hash])
 const allowed=new Set(entries.map(([url])=>url))
 const hex=buf=>Array.from(new Uint8Array(buf),n=>n.toString(16).padStart(2,'0')).join('')

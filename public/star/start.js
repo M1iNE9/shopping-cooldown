@@ -77,18 +77,30 @@ async function launch(row){
     return true
   }}
   const root=$('sakura-pocket')
+  // Older signed imports start masked and mask again on backgrounding.
+  // Use their existing control so the stored package and records stay intact.
+  function reveal(){
+    if(!document.hidden&&root.querySelector('#left')?.textContent==='••••'){
+      root.querySelector('#hide')?.click()
+    }
+  }
   root.innerHTML=obj.view
   root.querySelector('#kero').src='./buddy.webp'
   Object.defineProperty(window,'starLocal',{value:bridge,configurable:true})
   const script=document.createElement('script')
   const url=URL.createObjectURL(new Blob([obj.run],{type:'text/javascript'}))
   try{
+    root.style.visibility='hidden'
     show('welcome',false);show('sakura-pocket')
     await new Promise((resolve,reject)=>{
       script.src=url;script.onload=resolve;script.onerror=reject;document.head.append(script)
     })
     for(let i=0;i<120&&!root.dataset.ready;i++)await wait(25)
     if(!root.dataset.ready)throw Error()
+    reveal()
+    root.style.removeProperty('visibility')
+    document.addEventListener('visibilitychange',reveal)
+    window.addEventListener('pageshow',e=>{if(e.persisted)reveal()})
     document.title='下班啦 · 小樱版'
     window.scrollTo(0,0)
   }finally{URL.revokeObjectURL(url);script.remove();delete window.starLocal}
