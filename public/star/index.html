@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; worker-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src data:; media-src blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#fff2f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="下班啦">
+<meta name="robots" content="noindex, nofollow">
+<title>下班啦 · 小樱版</title>
+<link rel="manifest" href="./app.webmanifest">
+<link rel="apple-touch-icon" href="./touch.png">
+<link rel="icon" href="./touch.png">
+<link rel="stylesheet" href="./skin.css">
+<script defer src="./decor.js"></script>
+<script defer src="./reader.js"></script>
+<script defer src="./start.js"></script>
+</head>
+<body>
+<div id="welcome">
+<div class="unit">
+<header><span data-tile="wand"></span><h1>下班啦！</h1><span data-tile="glint"></span></header>
+<div class="paper">
+<div id="art"><span data-tile="seal-star"></span><img src="./buddy.webp" alt=""><span data-tile="glint"></span><span data-tile="glint"></span></div>
+<div id="lens" hidden><video playsinline muted autoplay></video><div class="guide"></div></div>
+<h2 id="headline">小樱版</h2>
+<p id="message" role="status">正在准备离线入口…</p>
+<section id="install" hidden>
+<p><b>1</b> 用 Safari 打开，轻点「分享」</p>
+<p><b>2</b> 选择「添加到主屏幕」，点「添加」</p>
+<p><b>3</b> 返回主屏幕，点新图标打开</p>
+</section>
+<section id="pick" hidden>
+<button id="scan"><span data-tile="key"></span>扫一扫，导入到本机</button>
+<button id="choose" class="link">从本机文件导入</button>
+<input type="file" hidden id="file">
+</section>
+<section id="scanning" hidden>
+<progress id="bar" value="0" max="1"></progress>
+<button id="cancel" class="link">停止扫描</button>
+</section>
+<section id="unlock" hidden>
+<input id="pass" type="password" inputmode="numeric" autocomplete="off" autocorrect="off" placeholder="输入电脑上显示的数字" maxlength="16">
+<button id="accept">打开本机文件</button>
+<button id="back" class="link">返回</button>
+</section>
+<button id="retry" class="link" hidden>重新打开</button>
+</div>
+<p id="badge">✦　内容只保存在本机　✦</p>
+</div>
+</div>
+<div id="sakura-pocket" data-desktop lang="zh-CN" hidden></div>
+</body>
+</html>
